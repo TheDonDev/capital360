@@ -141,3 +141,15 @@
         @apply bg-background text-foreground;
     }
 }
+/* Capital360 sidebar branding */
+:root,
+.dark {
+    --sidebar: oklch(0.17 0.025 255);
+    --sidebar-foreground: oklch(0.94 0.01 250);
+    --sidebar-primary: oklch(0.68 0.16 245);
+    --sidebar-primary-foreground: oklch(0.14 0.02 255);
+    --sidebar-accent: oklch(0.25 0.03 255);
+    --sidebar-accent-foreground: oklch(0.98 0 0);
+    --sidebar-border: oklch(0.29 0.025 255);
+    --sidebar-ring: oklch(0.65 0.15 245);
+}
