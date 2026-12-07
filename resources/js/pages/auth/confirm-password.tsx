@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { ShieldCheck } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -16,45 +17,62 @@ export default function ConfirmPassword() {
         <>
             <Head title="Confirm password" />
 
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
-            />
-
-            <Form {...store.form()} resetOnSuccess={['password']}>
-                {({ processing, errors }) => (
-                    <div className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                placeholder="Password"
-                                autoComplete="current-password"
-                                autoFocus
-                            />
-
-                            <InputError message={errors.password} />
-                        </div>
-
-                        <div className="flex items-center">
-                            <Button
-                                className="w-full"
-                                disabled={processing}
-                                data-test="confirm-password-button"
-                            >
-                                {processing && <Spinner />}
-                                Confirm password
-                            </Button>
-                        </div>
+            <div className="space-y-6 text-center">
+                <div className="flex items-center justify-center gap-2">
+                    <div className="flex size-12 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                        <ShieldCheck className="size-6" />
                     </div>
-                )}
-            </Form>
+                    <div className="text-left">
+                        <h2 className="text-lg font-semibold tracking-tight">
+                            Confirm password
+                        </h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            This is a secure area of the application. Please
+                            confirm your password before continuing.
+                        </p>
+                    </div>
+                </div>
+
+                <PasskeyVerify
+                    routes={{
+                        options: confirmOptions(),
+                        submit: confirmStore(),
+                    }}
+                    label="Confirm with passkey"
+                    loadingLabel="Confirming..."
+                    separator="Or confirm with password"
+                />
+
+                <Form {...store.form()} resetOnSuccess={['password']}>
+                    {({ processing, errors }) => (
+                        <div className="space-y-6">
+                            <div className="grid gap-2">
+                                <Label htmlFor="password">Password</Label>
+                                <PasswordInput
+                                    id="password"
+                                    name="password"
+                                    placeholder="Password"
+                                    autoComplete="current-password"
+                                    autoFocus
+                                />
+
+                                <InputError message={errors.password} />
+                            </div>
+
+                            <div className="flex items-center">
+                                <Button
+                                    className="w-full sm:w-auto"
+                                    disabled={processing}
+                                    data-test="confirm-password-button"
+                                >
+                                    {processing && <Spinner />}
+                                    Confirm password
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </Form>
+            </div>
         </>
     );
 }

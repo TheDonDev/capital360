@@ -1,4 +1,5 @@
 import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Shield } from 'lucide-react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
@@ -31,7 +32,7 @@ export default function TwoFactorChallenge() {
         }
 
         return {
-            title: 'Authentication code',
+            title: 'Two-factor authentication',
             description:
                 'Enter the authentication code provided by your authenticator application.',
             toggleText: 'login using a recovery code',
@@ -53,7 +54,21 @@ export default function TwoFactorChallenge() {
         <>
             <Head title="Two-factor authentication" />
 
-            <div className="space-y-6">
+            <div className="space-y-6 text-center">
+                <div className="flex items-center justify-center gap-2">
+                    <div className="flex size-12 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                        <Shield className="size-6" />
+                    </div>
+                    <div className="text-left">
+                        <h2 className="text-lg font-semibold tracking-tight">
+                            {authConfigContent.title}
+                        </h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {authConfigContent.description}
+                        </p>
+                    </div>
+                </div>
+
                 <Form
                     {...store.form()}
                     className="space-y-4"
@@ -70,14 +85,15 @@ export default function TwoFactorChallenge() {
                                         placeholder="Enter recovery code"
                                         autoFocus={showRecoveryInput}
                                         required
+                                        className="mx-auto w-full sm:w-[300px]"
                                     />
                                     <InputError
                                         message={errors.recovery_code}
                                     />
                                 </>
                             ) : (
-                                <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                                    <div className="flex w-full items-center justify-center">
+                                <div className="flex flex-col items-center justify-center space-y-3">
+                                    <div className="flex w-full items-center justify-center sm:justify-start">
                                         <InputOTP
                                             name="code"
                                             maxLength={OTP_MAX_LENGTH}
@@ -106,7 +122,7 @@ export default function TwoFactorChallenge() {
 
                             <Button
                                 type="submit"
-                                className="w-full"
+                                className="w-full sm:w-auto"
                                 disabled={processing}
                             >
                                 Continue
@@ -131,3 +147,9 @@ export default function TwoFactorChallenge() {
         </>
     );
 }
+
+TwoFactorChallenge.layout = {
+    title: 'Two-factor authentication',
+    description:
+        'Enter the authentication code provided by your authenticator application.',
+};
