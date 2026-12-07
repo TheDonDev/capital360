@@ -14,7 +14,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
             <div className="space-y-6 text-center">
                 <div className="flex items-center justify-center gap-2">
-                    <div className="flex size-12 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <div className="flex size-12 items-center justify-center rounded-xl bg-[#0B1220]/10 text-[#2563EB]">
                         <Mail className="size-6" />
                     </div>
                     <div>
@@ -41,7 +41,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                             <Button
                                 disabled={processing}
                                 variant="secondary"
-                                className="w-full sm:w-auto"
+                                className="w-full bg-[#0B1220] text-white hover:bg-[#111C31] sm:w-auto"
                             >
                                 {processing && <Spinner />}
                                 Resend verification email

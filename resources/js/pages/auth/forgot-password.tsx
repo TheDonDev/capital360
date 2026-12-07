@@ -40,7 +40,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                             <div className="my-6 flex items-center justify-start">
                                 <Button
-                                    className="w-full"
+                                    className="w-full bg-[#0B1220] text-white hover:bg-[#111C31]"
                                     disabled={processing}
                                     data-test="email-password-reset-link-button"
                                 >
