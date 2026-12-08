@@ -17,61 +17,63 @@ export default function ConfirmPassword() {
         <>
             <Head title="Confirm password" />
 
-            <div className="space-y-6 text-center">
-                <div className="flex items-center justify-center gap-2">
-                    <div className="flex size-12 items-center justify-center rounded-xl bg-[#0B1220]/10 text-[#2563EB]">
-                        <ShieldCheck className="size-6" />
-                    </div>
-                    <div className="text-left">
-                        <h2 className="text-lg font-semibold tracking-tight">
-                            Confirm password
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            This is a secure area of the application. Please
-                            confirm your password before continuing.
-                        </p>
-                    </div>
-                </div>
-
-                <PasskeyVerify
-                    routes={{
-                        options: confirmOptions(),
-                        submit: confirmStore(),
-                    }}
-                    label="Confirm with passkey"
-                    loadingLabel="Confirming..."
-                    separator="Or confirm with password"
-                />
-
-                <Form {...store.form()} resetOnSuccess={['password']}>
-                    {({ processing, errors }) => (
-                        <div className="space-y-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    placeholder="Password"
-                                    autoComplete="current-password"
-                                    autoFocus
-                                />
-
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center">
-                                <Button
-                                    className="w-full bg-[#0B1220] text-white hover:bg-[#111C31] sm:w-auto"
-                                    disabled={processing}
-                                    data-test="confirm-password-button"
-                                >
-                                    {processing && <Spinner />}
-                                    Confirm password
-                                </Button>
-                            </div>
+            <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+                <div className="space-y-6 text-center">
+                    <div className="flex items-center justify-center gap-2">
+                        <div className="flex size-12 items-center justify-center rounded-xl bg-sidebar-primary/10 text-sidebar-primary">
+                            <ShieldCheck className="size-6" />
                         </div>
-                    )}
-                </Form>
+                        <div className="text-left">
+                            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                                Confirm password
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                This is a secure area of the application. Please
+                                confirm your password before continuing.
+                            </p>
+                        </div>
+                    </div>
+
+                    <PasskeyVerify
+                        routes={{
+                            options: confirmOptions(),
+                            submit: confirmStore(),
+                        }}
+                        label="Confirm with passkey"
+                        loadingLabel="Confirming..."
+                        separator="Or confirm with password"
+                    />
+
+                    <Form {...store.form()} resetOnSuccess={['password']}>
+                        {({ processing, errors }) => (
+                            <div className="space-y-6">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="password">Password</Label>
+                                    <PasswordInput
+                                        id="password"
+                                        name="password"
+                                        placeholder="Password"
+                                        autoComplete="current-password"
+                                        autoFocus
+                                    />
+
+                                    <InputError message={errors.password} />
+                                </div>
+
+                                <div className="flex items-center">
+                                    <Button
+                                        className="w-full sm:w-auto"
+                                        disabled={processing}
+                                        data-test="confirm-password-button"
+                                    >
+                                        {processing && <Spinner />}
+                                        Confirm password
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Form>
+                </div>
             </div>
         </>
     );
