@@ -63,7 +63,7 @@ const activities = [
         description: 'Audio recording uploaded',
         time: '09:42 AM',
         icon: AudioLines,
-        color: 'text-blue-600 bg-blue-500/10',
+        color: 'text-sidebar-primary bg-sidebar-primary/10',
         status: 'Uploaded',
     },
     {
@@ -71,7 +71,7 @@ const activities = [
         description: 'New poll created for listeners',
         time: '09:15 AM',
         icon: MessageSquare,
-        color: 'text-violet-600 bg-violet-500/10',
+        color: 'text-sidebar-primary bg-sidebar-primary/10',
         status: 'Active',
     },
     {
@@ -79,7 +79,7 @@ const activities = [
         description: 'Content submitted for review',
         time: '08:50 AM',
         icon: Video,
-        color: 'text-amber-600 bg-amber-500/10',
+        color: 'text-sidebar-primary bg-sidebar-primary/10',
         status: 'In review',
     },
     {
@@ -87,16 +87,31 @@ const activities = [
         description: 'AI-assisted summary generated',
         time: '08:20 AM',
         icon: Sparkles,
-        color: 'text-emerald-600 bg-emerald-500/10',
+        color: 'text-sidebar-primary bg-sidebar-primary/10',
         status: 'Completed',
     },
 ];
 
 const workflow = [
-    { name: 'Draft', count: 18, color: 'bg-slate-400', width: '60%' },
-    { name: 'In Production', count: 9, color: 'bg-blue-500', width: '30%' },
-    { name: 'Under Review', count: 12, color: 'bg-amber-500', width: '40%' },
-    { name: 'Published', count: 64, color: 'bg-emerald-500', width: '100%' },
+    { name: 'Draft', count: 18, color: 'bg-sidebar-accent', width: '60%' },
+    {
+        name: 'In Production',
+        count: 9,
+        color: 'bg-sidebar-primary',
+        width: '30%',
+    },
+    {
+        name: 'Under Review',
+        count: 12,
+        color: 'bg-sidebar-accent',
+        width: '40%',
+    },
+    {
+        name: 'Published',
+        count: 64,
+        color: 'bg-sidebar-primary',
+        width: '100%',
+    },
 ];
 
 const engagement = [
@@ -139,10 +154,10 @@ function StatCard({ stat }: { stat: (typeof stats)[number] }) {
     return (
         <div className="rounded-xl border border-border/70 bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
             <div className="flex items-center justify-between">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-sidebar-primary/10 text-sidebar-primary">
                     <Icon className="size-5" />
                 </div>
-                <span className="flex items-center gap-1 text-xs font-medium text-emerald-600">
+                <span className="flex items-center gap-1 text-xs font-medium text-sidebar-primary">
                     <ArrowUpRight className="size-3.5" />
                     {stat.change}
                 </span>
@@ -173,7 +188,7 @@ export default function Dashboard() {
                     {/* Page heading */}
                     <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                         <div>
-                            <div className="flex items-center gap-2 text-xs font-medium tracking-[0.15em] text-blue-600 uppercase dark:text-blue-400">
+                            <div className="flex items-center gap-2 text-xs font-medium tracking-[0.15em] text-sidebar-primary uppercase">
                                 <Radio className="size-4" />
                                 Media Operations
                             </div>
@@ -196,7 +211,7 @@ export default function Dashboard() {
 
                             <a
                                 href="#quick-actions"
-                                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                                className="inline-flex items-center gap-2 rounded-lg bg-sidebar-primary px-4 py-2.5 text-sm font-semibold text-sidebar-primary-foreground shadow-sm transition hover:bg-sidebar-primary/90"
                             >
                                 <Plus className="size-4" />
                                 Quick actions
@@ -205,10 +220,10 @@ export default function Dashboard() {
                     </section>
 
                     {/* Demo data notice */}
-                    <div className="flex items-start gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3">
-                        <Activity className="mt-0.5 size-4 shrink-0 text-blue-600" />
+                    <div className="flex items-start gap-3 rounded-xl border border-sidebar-primary/20 bg-sidebar-primary/5 px-4 py-3">
+                        <Activity className="mt-0.5 size-4 shrink-0 text-sidebar-primary" />
                         <div>
-                            <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                            <p className="text-xs font-semibold text-sidebar-primary">
                                 Demonstration environment
                             </p>
                             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -246,25 +261,25 @@ export default function Dashboard() {
                                     name: 'Upload Media',
                                     detail: 'Add audio and video assets',
                                     icon: FileAudio,
-                                    color: 'text-blue-600 bg-blue-500/10',
+                                    color: 'text-sidebar-primary bg-sidebar-primary/10',
                                 },
                                 {
                                     name: 'Create Content',
                                     detail: 'Start a content workflow',
                                     icon: WandSparkles,
-                                    color: 'text-violet-600 bg-violet-500/10',
+                                    color: 'text-sidebar-primary bg-sidebar-primary/10',
                                 },
                                 {
                                     name: 'Create Poll',
                                     detail: 'Engage your audience',
                                     icon: MessageSquare,
-                                    color: 'text-emerald-600 bg-emerald-500/10',
+                                    color: 'text-sidebar-primary bg-sidebar-primary/10',
                                 },
                                 {
                                     name: 'View Reports',
                                     detail: 'Explore platform analytics',
                                     icon: BarChart3,
-                                    color: 'text-amber-600 bg-amber-500/10',
+                                    color: 'text-sidebar-primary bg-sidebar-primary/10',
                                 },
                             ].map((action) => {
                                 const Icon = action.icon;
@@ -273,7 +288,7 @@ export default function Dashboard() {
                                     <a
                                         key={action.name}
                                         href="#module-overview"
-                                        className="group flex items-center gap-4 rounded-xl border border-border/70 bg-card p-4 transition hover:border-blue-500/40 hover:shadow-sm"
+                                        className="group flex items-center gap-4 rounded-xl border border-border/70 bg-card p-4 transition hover:border-sidebar-primary/40 hover:shadow-sm"
                                     >
                                         <div
                                             className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${action.color}`}
@@ -290,7 +305,7 @@ export default function Dashboard() {
                                             </p>
                                         </div>
 
-                                        <ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-blue-600" />
+                                        <ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-sidebar-primary" />
                                     </a>
                                 );
                             })}
@@ -316,7 +331,7 @@ export default function Dashboard() {
                                     onChange={(event) =>
                                         setPeriod(event.target.value)
                                     }
-                                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-sidebar-primary"
                                 >
                                     <option>7 days</option>
                                     <option>30 days</option>
@@ -332,7 +347,7 @@ export default function Dashboard() {
                                     >
                                         <div className="flex h-40 w-full items-end justify-center">
                                             <div
-                                                className="w-full max-w-12 rounded-t-md bg-blue-500/80 transition-all duration-300 hover:bg-blue-600"
+                                                className="w-full max-w-12 rounded-t-md bg-sidebar-primary/80 transition-all duration-300 hover:bg-sidebar-primary"
                                                 style={{
                                                     height: `${item.value}%`,
                                                 }}
@@ -347,7 +362,7 @@ export default function Dashboard() {
                             </div>
 
                             <div className="mt-6 flex items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
-                                <span className="size-2 rounded-full bg-blue-500" />
+                                <span className="size-2 rounded-full bg-sidebar-primary" />
                                 Illustrative engagement index
                             </div>
                         </div>
@@ -388,7 +403,7 @@ export default function Dashboard() {
 
                             <div className="mt-7 rounded-lg bg-muted/60 p-3">
                                 <div className="flex items-center gap-2 text-xs font-semibold">
-                                    <CheckCircle2 className="size-4 text-emerald-600" />
+                                    <CheckCircle2 className="size-4 text-sidebar-primary" />
                                     Production overview
                                 </div>
                                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -408,7 +423,7 @@ export default function Dashboard() {
                                 title="Recent Activity"
                                 description="Illustrative activity across media operations."
                                 action={
-                                    <span className="text-xs font-medium text-blue-600">
+                                    <span className="text-xs font-medium text-sidebar-primary">
                                         Sample feed
                                     </span>
                                 }
@@ -466,25 +481,25 @@ export default function Dashboard() {
                                         description:
                                             'Production and publishing',
                                         icon: Mic2,
-                                        color: 'text-blue-600',
+                                        color: 'text-sidebar-primary',
                                     },
                                     {
                                         name: 'Capital Pulse',
                                         description: 'Listener participation',
                                         icon: Headphones,
-                                        color: 'text-violet-600',
+                                        color: 'text-sidebar-primary',
                                     },
                                     {
                                         name: 'Audience Intelligence',
                                         description: 'Insights and trends',
                                         icon: Activity,
-                                        color: 'text-emerald-600',
+                                        color: 'text-sidebar-primary',
                                     },
                                     {
                                         name: 'Analytics',
                                         description: 'Performance measurement',
                                         icon: BarChart3,
-                                        color: 'text-amber-600',
+                                        color: 'text-sidebar-primary',
                                     },
                                 ].map((module) => {
                                     const Icon = module.icon;
@@ -519,7 +534,7 @@ export default function Dashboard() {
                             operations and intelligence.
                         </span>
                         <span className="flex items-center gap-2">
-                            <span className="size-2 rounded-full bg-emerald-500" />
+                            <span className="size-2 rounded-full bg-sidebar-primary" />
                             Development environment
                         </span>
                     </footer>

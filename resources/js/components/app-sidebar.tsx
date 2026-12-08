@@ -107,7 +107,7 @@ export function AppSidebar() {
 
                 <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/50 p-3">
                     <div className="flex items-center gap-2">
-                        <Radio className="size-4 text-blue-400" />
+                        <Radio className="size-4 text-sidebar-primary" />
                         <span className="text-xs font-semibold">
                             Capital360
                         </span>
@@ -116,7 +116,7 @@ export function AppSidebar() {
                         One platform. Connected media operations.
                     </p>
                     <div className="mt-3 flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-emerald-400" />
+                        <span className="size-2 rounded-full bg-sidebar-primary" />
                         <span className="text-[10px] text-sidebar-foreground/60">
                             Development environment
                         </span>
