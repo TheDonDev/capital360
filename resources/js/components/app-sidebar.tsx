@@ -21,6 +21,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -62,6 +63,8 @@ const mainNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader className="border-b border-sidebar-border px-3 py-4">
@@ -82,7 +85,7 @@ export function AppSidebar() {
                 </div>
 
                 <div className="space-y-1">
-                    {mainNavItems.map((item, index) => {
+                    {mainNavItems.map((item) => {
                         const Icon = item.icon!;
 
                         return (
@@ -90,7 +93,13 @@ export function AppSidebar() {
                                 <SidebarMenuItem>
                                     <SidebarMenuButton
                                         asChild
-                                        isActive={index === 0}
+                                        isActive={
+                                            item.href === '/content-studio'
+                                                ? isCurrentOrParentUrl(
+                                                      item.href,
+                                                  )
+                                                : isCurrentUrl(item.href)
+                                        }
                                         tooltip={item.title}
                                         className="h-10 rounded-lg px-3"
                                     >
