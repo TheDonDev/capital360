@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -65,6 +66,7 @@ class ContentItem extends Model
         'draft' => 'Draft',
         'in_production' => 'In Production',
         'in_review' => 'Under Review',
+        'approved' => 'Approved',
         'published' => 'Published',
     ];
 
@@ -88,5 +90,14 @@ class ContentItem extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Get the status history for the content item.
+     */
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(ContentStatusHistory::class, 'content_item_id')
+            ->latest('created_at');
     }
 }

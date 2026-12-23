@@ -1,18 +1,40 @@
-import { Head, Link, usePage, useRemember, router } from '@inertiajs/react';
+import { Head, Link, usePage, router } from '@inertiajs/react';
 import {
     Calendar,
     FileText,
     LayoutList,
     Mic,
+    MoreHorizontal,
+    ShieldCheck,
     Users,
     Video,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { create as createContentStudio } from '@/routes/content-studio';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    create as createContentStudio,
+    destroy as destroyContentStudio,
+    edit as editContentStudio,
+    index as indexContentStudio,
+    show as showContentStudio,
+    update as updateContentStudio,
+} from '@/routes/content-studio';
 import { cn } from '@/lib/utils';
 
 type ContentItem = {
@@ -46,9 +68,16 @@ type PageProps = {
         drafts: number;
         inProduction: number;
         underReview: number;
+        approved: number;
         published: number;
     };
     search: string;
+    content_type: string;
+    status: string;
+    priority: string;
+    programme: string;
+    date_from: string;
+    date_to: string;
 };
 
 const CONTENT_TYPE_LABELS: Record<string, string> = {
@@ -76,13 +105,13 @@ const PRIORITY_LABELS: Record<string, string> = {
 };
 
 function statusBadge(status: string) {
-    const classes = {
-        draft: 'border-transparent bg-muted text-muted-foreground',
-        in_production: 'border-transparent bg-primary/10 text-primary',
+    const classes: Record<string, string> = {
+        draft: 'bg-muted text-muted-foreground border-transparent',
+        in_production: 'bg-primary/10 text-primary border-transparent',
         in_review:
-            'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+            'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border-transparent',
         published:
-            'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+            'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 border-transparent',
     };
 
     const label = STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? status;
@@ -91,7 +120,7 @@ function statusBadge(status: string) {
         <span
             className={cn(
                 'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-                classes[status as keyof typeof classes] ?? classes.draft,
+                classes[status] ?? classes.draft,
             )}
         >
             {label}
@@ -100,11 +129,11 @@ function statusBadge(status: string) {
 }
 
 function priorityBadge(priority: string) {
-    const classes = {
-        low: 'border-transparent bg-muted text-muted-foreground',
-        normal: 'border-transparent bg-primary/10 text-primary',
-        high: 'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-        urgent: 'border-transparent bg-destructive text-destructive-foreground',
+    const classes: Record<string, string> = {
+        low: 'bg-muted text-muted-foreground border-transparent',
+        normal: 'bg-primary/10 text-primary border-transparent',
+        high: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border-transparent',
+        urgent: 'bg-destructive text-destructive-foreground border-transparent',
     };
 
     const label =
@@ -114,7 +143,7 @@ function priorityBadge(priority: string) {
         <span
             className={cn(
                 'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-                classes[priority as keyof typeof classes] ?? classes.normal,
+                classes[priority] ?? classes.normal,
             )}
         >
             {label}
@@ -138,14 +167,95 @@ export default function ContentStudioIndex() {
     const page = usePage<PageProps>();
     const { content, statistics } = page.props;
 
-    const [query, setQuery] = useRemember('', 'search');
+    const filters = {
+        search: page.props.search ?? '',
+        contentType: page.props.content_type ?? '',
+        status: page.props.status ?? '',
+        priority: page.props.priority ?? '',
+        programme: page.props.programme ?? '',
+        dateFrom: page.props.date_from ?? '',
+        dateTo: page.props.date_to ?? '',
+    };
 
-    const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+    const [localFilters, setLocalFilters] = useState(filters);
+    const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
 
+    const authUser = usePage().props.auth?.user as
+        | {
+              id: number;
+              name: string;
+              email: string;
+              roles?: { slug: string }[];
+          }
+        | undefined;
+
+    const userRoles = authUser?.roles?.map((r) => r.slug) ?? [];
+    const isCreator = (itemCreatorId: number | null) =>
+        authUser !== undefined && itemCreatorId === authUser.id;
+
+    const canSubmitToProduction = (item: ContentItem) =>
+        (isCreator(item.created_by) &&
+            userRoles.includes('creator') &&
+            item.status === 'draft') ||
+        (userRoles.includes('editor') && item.status === 'draft');
+
+    const canSubmitForReview = (item: ContentItem) =>
+        userRoles.includes('editor') && item.status === 'in_production';
+
+    const canApprove = (item: ContentItem) =>
+        userRoles.includes('approver') && item.status === 'in_review';
+
+    const canRequestRevisions = (item: ContentItem) =>
+        userRoles.some((r) => ['editor', 'approver'].includes(r)) &&
+        item.status === 'in_review';
+
+    const canPublish = (item: ContentItem) =>
+        userRoles.includes('approver') && item.status === 'approved';
+
+    const handleWorkflow = (action: string, itemId: number) => {
+        if (action === 'request_revisions') {
+            const comment = window.prompt(
+                'Please explain what needs to change:',
+            );
+            if (!comment) {
+                return;
+            }
+            router.patch(
+                updateContentStudio.url({
+                    contentItem: itemId,
+                }),
+                { action, comment },
+                { preserveScroll: true },
+            );
+            return;
+        }
+
+        router.patch(
+            updateContentStudio.url({
+                contentItem: itemId,
+            }),
+            { action },
+            { preserveScroll: true },
+        );
+    };
+
+    const activeFilterCount = Object.values(localFilters).filter(
+        (value) => value !== '' && value !== null,
+    ).length;
+
+    const applyFilters = () => {
         router.get(
-            createContentStudio.url(),
-            { search: query },
+            indexContentStudio.url(),
+            {
+                search: localFilters.search || undefined,
+                content_type: localFilters.contentType || undefined,
+                status: localFilters.status || undefined,
+                priority: localFilters.priority || undefined,
+                programme: localFilters.programme || undefined,
+                date_from: localFilters.dateFrom || undefined,
+                date_to: localFilters.dateTo || undefined,
+            },
             {
                 replace: true,
                 preserveScroll: true,
@@ -153,14 +263,45 @@ export default function ContentStudioIndex() {
         );
     };
 
-    const clearSearch = () => {
-        setQuery('');
+    const clearFilters = () => {
+        setLocalFilters({
+            search: '',
+            contentType: '',
+            status: '',
+            priority: '',
+            programme: '',
+            dateFrom: '',
+            dateTo: '',
+        });
         router.get(
-            createContentStudio.url(),
+            indexContentStudio.url(),
             {},
             {
                 replace: true,
                 preserveScroll: true,
+            },
+        );
+    };
+
+    const handleDelete = () => {
+        if (!pendingDeleteId) {
+            return;
+        }
+
+        setDeletingId(pendingDeleteId);
+        router.delete(
+            destroyContentStudio.url({
+                contentItem: pendingDeleteId,
+            }),
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setPendingDeleteId(null);
+                    setDeletingId(null);
+                },
+                onError: () => {
+                    setDeletingId(null);
+                },
             },
         );
     };
@@ -174,16 +315,27 @@ export default function ContentStudioIndex() {
         pageNumber === content.current_page;
 
     const pageUrl = (pageNumber: number) =>
-        createContentStudio.url({
-            query: { search: query || undefined, page: pageNumber },
+        indexContentStudio.url({
+            query: {
+                search: localFilters.search || undefined,
+                content_type: localFilters.contentType || undefined,
+                status: localFilters.status || undefined,
+                priority: localFilters.priority || undefined,
+                programme: localFilters.programme || undefined,
+                date_from: localFilters.dateFrom || undefined,
+                date_to: localFilters.dateTo || undefined,
+                page: pageNumber,
+            },
         });
+
+    const hasNoContentEver = content.total === 0 && !activeFilterCount;
+    const hasNoMatches = content.total === 0 && activeFilterCount;
 
     return (
         <>
             <Head title="Content Studio - Capital360" />
 
             <div className="min-h-screen bg-background">
-                {/* Page header */}
                 <section className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
                     <div className="mb-8 flex flex-col gap-2 gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -238,6 +390,12 @@ export default function ContentStudioIndex() {
                                 label: 'Awaiting review',
                             },
                             {
+                                title: 'Approved',
+                                value: statistics.approved,
+                                icon: ShieldCheck,
+                                label: 'Awaiting publication',
+                            },
+                            {
                                 title: 'Published',
                                 value: statistics.published,
                                 icon: Calendar,
@@ -271,50 +429,259 @@ export default function ContentStudioIndex() {
                         })}
                     </section>
 
-                    {/* Search */}
-                    <form
-                        onSubmit={handleSearch}
-                        className="mb-8 flex max-w-lg flex-col gap-2"
-                    >
-                        <Label htmlFor="content-search" className="sr-only">
-                            Search content by title
-                        </Label>
+                    {/* Filters */}
+                    <section className="mb-8 rounded-xl border border-border bg-card p-6 shadow-sm">
+                        <div className="flex items-end gap-4 sm:gap-6 lg:gap-8">
+                            <div className="min-w-0 flex-1">
+                                <Label
+                                    htmlFor="filter-search"
+                                    className="sr-only"
+                                >
+                                    Search by title
+                                </Label>
+                                <Input
+                                    id="filter-search"
+                                    type="search"
+                                    value={localFilters.search}
+                                    onChange={(event) =>
+                                        setLocalFilters({
+                                            ...localFilters,
+                                            search: event.currentTarget.value,
+                                        })
+                                    }
+                                    placeholder="Search by title"
+                                    className="w-full"
+                                />
+                            </div>
 
-                        <div className="flex items-center gap-2">
-                            <Input
-                                id="content-search"
-                                type="search"
-                                name="search"
-                                value={query}
-                                onChange={(event) =>
-                                    setQuery(event.currentTarget.value)
-                                }
-                                placeholder="Search content by title"
-                                className="w-full"
-                            />
+                            <div className="min-w-0 flex-1">
+                                <Label
+                                    htmlFor="filter-content-type"
+                                    className="sr-only"
+                                >
+                                    Content type
+                                </Label>
+                                <Select
+                                    value={localFilters.contentType}
+                                    onValueChange={(value) =>
+                                        setLocalFilters({
+                                            ...localFilters,
+                                            contentType: value,
+                                        })
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id="filter-content-type"
+                                        className="w-full"
+                                    >
+                                        <SelectValue placeholder="All types" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="">
+                                            All types
+                                        </SelectItem>
+                                        {Object.entries(
+                                            CONTENT_TYPE_LABELS,
+                                        ).map(([value, label]) => (
+                                            <SelectItem
+                                                key={value}
+                                                value={value}
+                                            >
+                                                {label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
 
-                            {query ? (
+                            <div className="min-w-0 flex-1">
+                                <Label
+                                    htmlFor="filter-status"
+                                    className="sr-only"
+                                >
+                                    Status
+                                </Label>
+                                <Select
+                                    value={localFilters.status}
+                                    onValueChange={(value) =>
+                                        setLocalFilters({
+                                            ...localFilters,
+                                            status: value,
+                                        })
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id="filter-status"
+                                        className="w-full"
+                                    >
+                                        <SelectValue placeholder="All statuses" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="">
+                                            All statuses
+                                        </SelectItem>
+                                        {Object.entries(STATUS_LABELS).map(
+                                            ([value, label]) => (
+                                                <SelectItem
+                                                    key={value}
+                                                    value={value}
+                                                >
+                                                    {label}
+                                                </SelectItem>
+                                            ),
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                                <Label
+                                    htmlFor="filter-priority"
+                                    className="sr-only"
+                                >
+                                    Priority
+                                </Label>
+                                <Select
+                                    value={localFilters.priority}
+                                    onValueChange={(value) =>
+                                        setLocalFilters({
+                                            ...localFilters,
+                                            priority: value,
+                                        })
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id="filter-priority"
+                                        className="w-full"
+                                    >
+                                        <SelectValue placeholder="All priorities" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="">
+                                            All priorities
+                                        </SelectItem>
+                                        {Object.entries(PRIORITY_LABELS).map(
+                                            ([value, label]) => (
+                                                <SelectItem
+                                                    key={value}
+                                                    value={value}
+                                                >
+                                                    {label}
+                                                </SelectItem>
+                                            ),
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                                <Label
+                                    htmlFor="filter-programme"
+                                    className="sr-only"
+                                >
+                                    Programme
+                                </Label>
+                                <Input
+                                    id="filter-programme"
+                                    type="text"
+                                    value={localFilters.programme}
+                                    onChange={(event) =>
+                                        setLocalFilters({
+                                            ...localFilters,
+                                            programme:
+                                                event.currentTarget.value,
+                                        })
+                                    }
+                                    placeholder="Programme"
+                                    className="w-full"
+                                />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                                <Label
+                                    htmlFor="filter-date-from"
+                                    className="sr-only"
+                                >
+                                    From date
+                                </Label>
+                                <Input
+                                    id="filter-date-from"
+                                    type="date"
+                                    value={localFilters.dateFrom}
+                                    onChange={(event) =>
+                                        setLocalFilters({
+                                            ...localFilters,
+                                            dateFrom: event.currentTarget.value,
+                                        })
+                                    }
+                                    className="w-full"
+                                />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                                <Label
+                                    htmlFor="filter-date-to"
+                                    className="sr-only"
+                                >
+                                    To date
+                                </Label>
+                                <Input
+                                    id="filter-date-to"
+                                    type="date"
+                                    value={localFilters.dateTo}
+                                    onChange={(event) =>
+                                        setLocalFilters({
+                                            ...localFilters,
+                                            dateTo: event.currentTarget.value,
+                                        })
+                                    }
+                                    className="w-full"
+                                />
+                            </div>
+
+                            <div className="flex min-w-0 flex-1 items-end gap-2">
                                 <Button
                                     type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={clearSearch}
+                                    onClick={applyFilters}
+                                    disabled={
+                                        localFilters.search !==
+                                            filters.search ||
+                                        localFilters.contentType !==
+                                            filters.contentType ||
+                                        localFilters.status !==
+                                            filters.status ||
+                                        localFilters.priority !==
+                                            filters.priority ||
+                                        localFilters.programme !==
+                                            filters.programme ||
+                                        localFilters.dateFrom !==
+                                            filters.dateFrom ||
+                                        localFilters.dateTo !== filters.dateTo
+                                    }
+                                    className="w-full bg-red-900 text-white transition hover:bg-red-900/90"
                                 >
-                                    Clear
+                                    Apply Filters
                                 </Button>
-                            ) : (
-                                <Button type="submit" size="sm">
-                                    Search
-                                </Button>
-                            )}
+                                {activeFilterCount > 0 && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={clearFilters}
+                                        className="w-full"
+                                    >
+                                        Clear Filters
+                                    </Button>
+                                )}
+                            </div>
                         </div>
 
-                        {query && (
-                            <p className="mt-1 text-[11px] text-muted-foreground">
-                                Showing results for “{query}”
+                        {activeFilterCount > 0 && (
+                            <p className="mt-3 text-xs text-muted-foreground">
+                                {activeFilterCount} active filter
+                                {activeFilterCount !== 1 ? 's' : ''}.
                             </p>
                         )}
-                    </form>
+                    </section>
 
                     {/* Content table */}
                     <section className="rounded-xl border border-border/70 bg-card shadow-sm">
@@ -331,14 +698,17 @@ export default function ContentStudioIndex() {
                                         <th className="p-4 text-right">
                                             Created Date
                                         </th>
+                                        <th className="p-4 text-right">
+                                            Actions
+                                        </th>
                                     </tr>
                                 </thead>
 
                                 <tbody className="divide-y divide-border/60">
-                                    {content.data.length === 0 ? (
+                                    {hasNoContentEver ? (
                                         <tr>
                                             <td
-                                                colSpan={7}
+                                                colSpan={8}
                                                 className="p-12 text-center text-muted-foreground"
                                             >
                                                 <div className="flex flex-col items-center gap-3">
@@ -348,13 +718,61 @@ export default function ContentStudioIndex() {
                                                         created yet.
                                                     </p>
                                                     <Link
-                                                        href={createContentStudio()}
+                                                        href={indexContentStudio.url(
+                                                            {
+                                                                query: {
+                                                                    search:
+                                                                        localFilters.search ||
+                                                                        undefined,
+                                                                    content_type:
+                                                                        localFilters.contentType ||
+                                                                        undefined,
+                                                                    status:
+                                                                        localFilters.status ||
+                                                                        undefined,
+                                                                    priority:
+                                                                        localFilters.priority ||
+                                                                        undefined,
+                                                                    programme:
+                                                                        localFilters.programme ||
+                                                                        undefined,
+                                                                    date_from:
+                                                                        localFilters.dateFrom ||
+                                                                        undefined,
+                                                                    date_to:
+                                                                        localFilters.dateTo ||
+                                                                        undefined,
+                                                                },
+                                                            },
+                                                        )}
                                                         className="inline-flex items-center gap-2 rounded-lg bg-red-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-900/90"
                                                     >
                                                         <Mic className="size-4" />
                                                         Create Your First
                                                         Content Item
                                                     </Link>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ) : hasNoMatches ? (
+                                        <tr>
+                                            <td
+                                                colSpan={8}
+                                                className="p-12 text-center text-muted-foreground"
+                                            >
+                                                <div className="flex flex-col items-center gap-3">
+                                                    <FileText className="size-10 opacity-50" />
+                                                    <p className="text-sm font-medium">
+                                                        No content matches your
+                                                        filters.
+                                                    </p>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        onClick={clearFilters}
+                                                    >
+                                                        Clear Filters
+                                                    </Button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -365,9 +783,17 @@ export default function ContentStudioIndex() {
                                                 className="transition hover:bg-muted/30"
                                             >
                                                 <td className="p-4">
-                                                    <div className="font-medium">
+                                                    <Link
+                                                        href={showContentStudio.url(
+                                                            {
+                                                                contentItem:
+                                                                    item.id,
+                                                            },
+                                                        )}
+                                                        className="font-medium text-foreground hover:underline"
+                                                    >
                                                         {item.title}
-                                                    </div>
+                                                    </Link>
                                                 </td>
                                                 <td className="p-4">
                                                     <span className="text-muted-foreground">
@@ -404,7 +830,7 @@ export default function ContentStudioIndex() {
                                                                         .name
                                                                 }
                                                             </p>
-                                                            <p className="text-[11px] text-muted-foreground">
+                                                            <p className="overflow-wrap-anywhere max-w-full overflow-hidden text-[11px] break-words text-muted-foreground">
                                                                 {
                                                                     item.creator
                                                                         .email
@@ -413,7 +839,7 @@ export default function ContentStudioIndex() {
                                                         </div>
                                                     ) : (
                                                         <p className="text-sm text-muted-foreground italic">
-                                                            Unknown creator
+                                                            Former user
                                                         </p>
                                                     )}
                                                 </td>
@@ -424,12 +850,219 @@ export default function ContentStudioIndex() {
                                                         )}
                                                     </p>
                                                 </td>
+                                                <td className="p-4 text-right">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger
+                                                            asChild
+                                                        >
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="w-fit"
+                                                            >
+                                                                <MoreHorizontal className="size-4" />
+                                                                <span className="sr-only">
+                                                                    Actions for{' '}
+                                                                    {item.title}
+                                                                </span>
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem
+                                                                asChild
+                                                            >
+                                                                <Link
+                                                                    onClick={(
+                                                                        e,
+                                                                    ) =>
+                                                                        e.stopPropagation()
+                                                                    }
+                                                                    href={showContentStudio.url(
+                                                                        {
+                                                                            contentItem:
+                                                                                item.id,
+                                                                        },
+                                                                    )}
+                                                                >
+                                                                    View
+                                                                </Link>
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                asChild
+                                                            >
+                                                                <Link
+                                                                    onClick={(
+                                                                        e,
+                                                                    ) =>
+                                                                        e.stopPropagation()
+                                                                    }
+                                                                    href={editContentStudio.url(
+                                                                        {
+                                                                            contentItem:
+                                                                                item.id,
+                                                                        },
+                                                                    )}
+                                                                >
+                                                                    Edit
+                                                                </Link>
+                                                            </DropdownMenuItem>
+                                                            {item.created_by !==
+                                                                null && (
+                                                                <>
+                                                                    {canSubmitToProduction(
+                                                                        item,
+                                                                    ) && (
+                                                                        <DropdownMenuItem
+                                                                            onClick={() =>
+                                                                                handleWorkflow(
+                                                                                    'submit_to_production',
+                                                                                    item.id,
+                                                                                )
+                                                                            }
+                                                                            className="text-primary"
+                                                                        >
+                                                                            Submit
+                                                                            to
+                                                                            Production
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {canSubmitForReview(
+                                                                        item,
+                                                                    ) && (
+                                                                        <DropdownMenuItem
+                                                                            onClick={() =>
+                                                                                handleWorkflow(
+                                                                                    'submit_for_review',
+                                                                                    item.id,
+                                                                                )
+                                                                            }
+                                                                            className="text-primary"
+                                                                        >
+                                                                            Submit
+                                                                            for
+                                                                            Review
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {canApprove(
+                                                                        item,
+                                                                    ) && (
+                                                                        <DropdownMenuItem
+                                                                            onClick={() =>
+                                                                                handleWorkflow(
+                                                                                    'approve',
+                                                                                    item.id,
+                                                                                )
+                                                                            }
+                                                                            className="text-emerald-600 dark:text-emerald-400"
+                                                                        >
+                                                                            Approve
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {canRequestRevisions(
+                                                                        item,
+                                                                    ) && (
+                                                                        <DropdownMenuItem
+                                                                            onClick={() =>
+                                                                                handleWorkflow(
+                                                                                    'request_revisions',
+                                                                                    item.id,
+                                                                                )
+                                                                            }
+                                                                            className="text-amber-600 dark:text-amber-400"
+                                                                        >
+                                                                            Request
+                                                                            Revisions
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {canPublish(
+                                                                        item,
+                                                                    ) && (
+                                                                        <DropdownMenuItem
+                                                                            onClick={() =>
+                                                                                handleWorkflow(
+                                                                                    'publish',
+                                                                                    item.id,
+                                                                                )
+                                                                            }
+                                                                            className="text-emerald-600 dark:text-emerald-400"
+                                                                        >
+                                                                            Mark
+                                                                            as
+                                                                            Published
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                </>
+                                                            )}
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    setPendingDeleteId(
+                                                                        item.id,
+                                                                    )
+                                                                }
+                                                                className="text-destructive"
+                                                                disabled={
+                                                                    deletingId ===
+                                                                    item.id
+                                                                }
+                                                            >
+                                                                {deletingId ===
+                                                                item.id
+                                                                    ? 'Deleting…'
+                                                                    : 'Delete'}
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </td>
                                             </tr>
                                         ))
                                     )}
                                 </tbody>
                             </table>
                         </div>
+
+                        {/* Delete confirmation dialog */}
+                        {pendingDeleteId !== null && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center">
+                                <div
+                                    className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+                                    onClick={() => setPendingDeleteId(null)}
+                                />
+                                <div className="relative z-10 mx-4 w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg">
+                                    <div className="mb-4">
+                                        <h3 className="text-lg leading-none font-semibold">
+                                            Delete this content item?
+                                        </h3>
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            You are about to permanently delete
+                                            this content. This action cannot be
+                                            undone.
+                                        </p>
+                                    </div>
+                                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() =>
+                                                setPendingDeleteId(null)
+                                            }
+                                            disabled={deletingId !== null}
+                                        >
+                                            Cancel
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            onClick={handleDelete}
+                                            disabled={deletingId !== null}
+                                        >
+                                            {deletingId !== null
+                                                ? 'Deleting…'
+                                                : 'Delete Content'}
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Pagination */}
                         {content.last_page > 1 && (
@@ -502,7 +1135,7 @@ ContentStudioIndex.layout = {
     breadcrumbs: [
         {
             title: 'Content Studio',
-            href: createContentStudio(),
+            href: indexContentStudio(),
         },
     ],
 };
